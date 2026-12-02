@@ -96,10 +96,15 @@ fileRouter.post("/upload", uploadSingle, async (req, res) => {
     [postId, user?.id ?? 1, file.originalname, file.filename, file.mimetype, file.size]
   );
 
-  res.json({
-    message: "uploaded",
-    file
-  });
+res.json({
+  message: "uploaded",
+  file: {
+    originalName: file.originalname,
+    storedName: file.filename,
+    mimeType: file.mimetype,
+    size: file.size
+  }
+});
 });
 
 fileRouter.get("/download", (req, res) => {
