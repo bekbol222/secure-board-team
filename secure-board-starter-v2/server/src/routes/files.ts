@@ -22,6 +22,15 @@ function parsePositiveInt(value: unknown): number | null {
   return Number.isSafeInteger(num) && num > 0 ? num : null;
 }
 
+const allowedExtensions = new Set([
+  ".jpg",
+  ".jpeg",
+  ".png",
+  ".gif",
+  ".pdf",
+  ".txt"
+]);
+
 const upload = multer({
   storage: multer.diskStorage({
     destination: (_req, _file, cb) => {
@@ -35,6 +44,15 @@ const upload = multer({
   }),
   limits: {
     fileSize: MAX_FILE_SIZE
+  },
+  fileFilter: (_req, file, cb) => {
+    const extension = path.extname(file.originalname).toLowerCase();
+
+    if (!allowedExtensions.has(extension)) {
+      return cb(new Error("unsupported file extension"));
+    }
+
+    cb(null, true);
   }
 });
 
