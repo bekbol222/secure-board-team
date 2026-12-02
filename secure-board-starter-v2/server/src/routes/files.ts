@@ -3,6 +3,7 @@ import { Router } from "express";
 import multer from "multer";
 import path from "node:path";
 import fs from "node:fs";
+import { randomUUID } from "node:crypto";
 import { pool } from "../db/pool.js";
 
 export const fileRouter = Router();
@@ -37,9 +38,10 @@ const upload = multer({
       fs.mkdirSync(uploadDir, { recursive: true });
       cb(null, uploadDir);
     },
-    filename: (_req, file, cb) => {
-      file.originalname = Buffer.from(file.originalname, "latin1").toString("utf8");
-      cb(null, `${Date.now()}_${path.basename(file.originalname)}`);
+   filename: (_req, file, cb) => {
+  const extension = path.extname(file.originalname).toLowerCase();
+  cb(null, `${randomUUID()}${extension}`);
+
     }
   }),
   limits: {
