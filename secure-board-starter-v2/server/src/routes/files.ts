@@ -10,10 +10,14 @@ export const fileRouter = Router();
 const uploadDir = path.join(process.cwd(), "uploads");
 fs.mkdirSync(uploadDir, { recursive: true });
 
+const MAX_FILE_SIZE = 5 * 1024 * 1024;
+
 function parsePositiveInt(value: unknown): number | null {
   if (typeof value !== "string" && typeof value !== "number") return null;
+
   const str = String(value).trim();
   if (!/^[1-9]\d*$/.test(str)) return null;
+
   const num = Number(str);
   return Number.isSafeInteger(num) && num > 0 ? num : null;
 }
@@ -28,14 +32,37 @@ const upload = multer({
       file.originalname = Buffer.from(file.originalname, "latin1").toString("utf8");
       cb(null, `${Date.now()}_${path.basename(file.originalname)}`);
     }
-  })
+  }),
+  limits: {
+    fileSize: MAX_FILE_SIZE
+  }
 });
 
-fileRouter.post("/upload", upload.single("file"), async (req, res) => {
+const uploadSingle = (req: any, res: any, next: any) => {
+  upload.single("file")(req, res, (err: unknown) => {
+    if (err instanceof multer.MulterError) {
+      if (err.code === "LIMIT_FILE_SIZE") {
+        return res.status(413).json({ message: "file too large (maximum 5 MB)" });
+      }
+
+      return res.status(400).json({ message: "file upload failed" });
+    }
+
+    if (err) {
+      return res.status(400).json({ message: "file upload failed" });
+    }
+
+    next();
+  });
+};
+
+fileRouter.post("/upload", uploadSingle, async (req, res) => {
   const user = req.session.user as any;
   const file = req.file;
 
-  if (!file) return res.status(400).json({ message: "no file" });
+  if (!file) {
+    return res.status(400).json({ message: "no file" });
+  }
 
   const postId = parsePositiveInt(req.body.postId);
 
@@ -65,4 +92,3 @@ fileRouter.get("/download", (req, res) => {
 
   res.sendFile(target);
 });
-  
